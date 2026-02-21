@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palette Genius</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102,126,234,0.4); }
+        .palette {
+            display: flex;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 15px;
+            height: 150px;
+        }
+        .color {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 15px;
+            cursor: pointer;
+            transition: flex 0.3s;
+            position: relative;
+        }
+        .color:hover { flex: 1.5; }
+        .color-code {
+            background: rgba(255,255,255,0.9);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .history {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .history-item {
+            height: 80px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            overflow: hidden;
+        }
+        .history-color { flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Palette Genius</h1>
+        <p class="subtitle">Genera paletas de colores armónicas</p>
+        
+        <div class="controls">
+            <button class="btn-generate" onclick="generatePalette()">🎲 Generar Paleta</button>
+            <button class="btn-generate" onclick="generateHarmony('complementary')">🔄 Complementarios</button>
+            <button class="btn-generate" onclick="generateHarmony('triadic')">🔺 Triádicos</button>
+        </div>
+        
+        <div class="palette" id="palette"></div>
+        
+        <div class="history" id="history"></div>
+    </div>
+    
+    <div class="toast" id="toast">¡Color copiado!</div>
+
+    <script>
+        let palettes = JSON.parse(localStorage.getItem('palettes') || '[]');
+
+        function generateRandomColor() {
+            const hue = Math.floor(Math.random() * 360);
+            const sat = Math.floor(Math.random() * 40) + 60;
+            const light = Math.floor(Math.random() * 40) + 30;
+            return hslToHex(hue, sat, light);
+        }
+
+        function hslToHex(h, s, l) {
+            l /= 100;
+            const a = s * Math.min(l, 1 - l) / 100;
+            const f = n => {
+                const k = (n + h / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
+        }
+
+        function generatePalette() {
+            const colors = [];
+            const baseHue = Math.floor(Math.random() * 360);
+            
+            for (let i = 0; i < 5; i++) {
+                const hue = (baseHue + i * 30) % 360;
+                colors.push(hslToHex(hue, 70, 50 + i * 5));
+            }
+            
+            displayPalette(colors);
+            savePalette(colors);
+        }
+
+        function generateHarmony(type) {
+            const colors = [];
+            const baseHue = Math.floor(Math.random() * 360);
+            
+            if (type === 'complementary') {
+                colors.push(hslToHex(baseHue, 70, 50));
+                colors.push(hslToHex((baseHue + 180) % 360, 70, 50));
+                colors.push(hslToHex(baseHue, 50, 70));
+                colors.push(hslToHex((baseHue + 180) % 360, 50, 70));
+                colors.push(hslToHex(baseHue, 30, 85));
+            } else if (type === 'triadic') {
+                for (let i = 0; i < 3; i++) {
+                    colors.push(hslToHex((baseHue + i * 120) % 360, 70, 50));
+                    colors.push(hslToHex((baseHue + i * 120) % 360, 50, 70));
+                }
+                colors.length = 5;
+            }
+            
+            displayPalette(colors);
+            savePalette(colors);
+        }
+
+        function displayPalette(colors) {
+            const palette = document.getElementById('palette');
+            palette.innerHTML = colors.map(color => `
+                <div class="color" style="background: ${color}" onclick="copyColor('${color}')">
+                    <div class="color-code">${color}</div>
+                </div>
+            `).join('');
+        }
+
+        function copyColor(color) {
+            navigator.clipboard.writeText(color);
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function savePalette(colors) {
+            palettes.unshift(colors);
+            if (palettes.length > 8) palettes.pop();
+            localStorage.setItem('palettes', JSON.stringify(palettes));
+            displayHistory();
+        }
+
+        function displayHistory() {
+            const history = document.getElementById('history');
+            history.innerHTML = palettes.slice(1).map(colors => `
+                <div class="history-item" onclick='displayPalette(${JSON.stringify(colors)})'>
+                    ${colors.map(c => `<div class="history-color" style="background: ${c}"></div>`).join('')}
+                </div>
+            `).join('');
+        }
+
+        generatePalette();
+        displayHistory();
+    </script>
+</body>
+</html>
